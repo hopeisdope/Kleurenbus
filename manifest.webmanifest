@@ -1,0 +1,33 @@
+{
+  "name": "Kleurenbus",
+  "short_name": "Kleurenbus",
+  "description": "Kleurenpuzzel met bussen voor kinderen",
+  "lang": "nl",
+  "id": "/Kleurenbus/",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#5bb84f",
+  "theme_color": "#5bb84f",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

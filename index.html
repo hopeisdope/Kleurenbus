@@ -1,0 +1,587 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Kleurenbus</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="theme-color" content="#5bb84f">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Kleurenbus">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion: a toy for a six-year-old, bright and friendly
+   IDEA a toy bus depot seen from above: queue plaza, bus stop bays, parking lot
+   PICTURE the whole board is the game itself, drawn on canvas
+   COLOUR grass green ground, warm plaza, grey asphalt, six toy colours for buses
+   TYPE Baloo 2 rounded display for everything
+   LAYOUT phone/portrait: queue top, bays middle, lot bottom; landscape: queue+bays left, lot right */
+:root{--grass:#5bb84f;--grass2:#4aa63f;--ink:#1f2a37;--card:#fffaf0;--go:#22c55e;--go-d:#15803d;--bar:44px;color-scheme:light}
+:root[data-theme=dark]{color-scheme:light}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+[hidden]{display:none!important}
+body{background:var(--grass);color:var(--ink);font:600 18px/1.2 "Baloo 2",ui-rounded,system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overscroll-behavior:none;touch-action:none}
+#bar{position:fixed;left:0;right:0;top:0;height:calc(var(--bar) + 12px + env(safe-area-inset-top,0px));padding:calc(6px + env(safe-area-inset-top,0px)) max(10px,env(safe-area-inset-right,0px)) 6px max(10px,env(safe-area-inset-left,0px));display:flex;align-items:center;gap:8px;z-index:5}
+#bar .sp{flex:1}
+.ib{width:var(--bar);height:var(--bar);border:0;border-radius:50%;background:#fff;box-shadow:0 3px 0 rgba(0,0,0,.18);display:grid;place-items:center;padding:0;cursor:pointer;color:var(--ink)}
+.ib:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0,.18)}
+.ib svg{width:24px;height:24px}
+.ib.pulse{animation:pulse 1s ease-in-out infinite;background:#fde047}
+#lvl{background:#fff;border-radius:22px;height:var(--bar);padding:0 16px;display:flex;align-items:center;gap:6px;box-shadow:0 3px 0 rgba(0,0,0,.18);font-size:22px;font-weight:800}
+#lvl svg{width:30px;height:22px}
+#cv{position:fixed;left:0;right:0;top:calc(var(--bar) + 12px + env(safe-area-inset-top,0px));bottom:env(safe-area-inset-bottom,0px);width:100%;height:calc(100% - var(--bar) - 12px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));display:block;touch-action:none}
+.screen{position:fixed;inset:0;z-index:10;display:grid;place-items:center;padding:20px;background:rgba(40,90,35,.55)}
+.card{background:var(--card);border-radius:28px;padding:26px 24px 24px;width:min(420px,100%);text-align:center;box-shadow:0 8px 0 rgba(0,0,0,.18)}
+h1{margin:0 0 4px;font-size:clamp(44px,12vw,60px);font-weight:800;line-height:1;letter-spacing:-.01em}
+h1 span{display:inline-block;text-shadow:0 3px 0 rgba(0,0,0,.15)}
+h2{margin:0;font-size:44px;font-weight:800;line-height:1}
+.sub{margin:6px 0 18px;font-size:17px;color:#4b5563;font-weight:600}
+.big{border:0;border-radius:999px;background:var(--go);color:#fff;font:800 28px "Baloo 2",system-ui,sans-serif;padding:14px 34px 10px;box-shadow:0 6px 0 var(--go-d);cursor:pointer;display:inline-flex;align-items:center;gap:12px}
+.big:active{transform:translateY(4px);box-shadow:0 2px 0 var(--go-d)}
+.big svg{width:34px;height:34px}
+.small{margin-top:16px;border:0;background:#e7e0cf;border-radius:999px;font:700 18px "Baloo 2",system-ui,sans-serif;padding:8px 20px 6px;color:var(--ink);cursor:pointer;display:inline-flex;gap:8px;align-items:center}
+.small svg{width:20px;height:20px}
+#grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;max-height:52vh;overflow-y:auto;padding:4px;touch-action:pan-y}
+#grid button{aspect-ratio:1;border:0;border-radius:16px;font:800 24px "Baloo 2",system-ui,sans-serif;background:#3b82f6;color:#fff;box-shadow:0 4px 0 #1d4ed8;cursor:pointer}
+#grid button.done{background:#22c55e;box-shadow:0 4px 0 #15803d}
+#grid button:disabled{background:#d6d3cc;box-shadow:0 4px 0 #b8b4aa;color:#8a867c}
+.stars{display:flex;justify-content:center;gap:6px;margin:14px 0 18px}
+.stars svg{width:62px;height:62px;animation:pop .5s cubic-bezier(.3,1.6,.5,1) both}
+.stars svg:nth-child(2){animation-delay:.15s;transform:translateY(-10px)}
+.stars svg:nth-child(3){animation-delay:.3s}
+@keyframes pop{from{transform:scale(0)}}
+@keyframes pulse{50%{transform:scale(1.12)}}
+@media (prefers-reduced-motion:reduce){.stars svg,.ib.pulse{animation:none}}
+</style>
+</head>
+<body>
+<div id="bar">
+  <button class="ib" id="bHome" aria-label="Menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg></button>
+  <div class="sp"></div>
+  <div id="lvl"><svg viewBox="0 0 30 22"><rect x="1" y="2" width="28" height="16" rx="5" fill="#facc15"/><rect x="5" y="5" width="6" height="5" rx="1.5" fill="#d8f1ff"/><rect x="13" y="5" width="6" height="5" rx="1.5" fill="#d8f1ff"/><rect x="21" y="5" width="5" height="5" rx="1.5" fill="#d8f1ff"/><circle cx="8" cy="18" r="3" fill="#1f2a37"/><circle cx="22" cy="18" r="3" fill="#1f2a37"/></svg><span id="lvlN">1</span></div>
+  <div class="sp"></div>
+  <button class="ib" id="bRestart" aria-label="Opnieuw"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.5-5.8"/><path d="M4 4v5h5"/></svg></button>
+  <button class="ib" id="bHint" aria-label="Hint"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z" fill="#fde047"/></svg></button>
+  <button class="ib" id="bSound" aria-label="Geluid"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path id="wave" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path id="mute" d="M17 9l5 6M22 9l-5 6" style="display:none"/></svg></button>
+</div>
+<canvas id="cv"></canvas>
+
+<section class="screen" id="home">
+  <div class="card">
+    <h1 id="title"></h1>
+    <p class="sub">Tik op een bus. De mensjes stappen in!</p>
+    <button class="big" id="bPlay"><svg viewBox="0 0 24 24"><path d="M7 4.5v15l13-7.5z" fill="#fff"/></svg><span id="playTxt">Level 1</span></button><br>
+    <button class="small" id="bLevels"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>Alle levels</button>
+  </div>
+</section>
+
+<section class="screen" id="levels" hidden>
+  <div class="card">
+    <h2 style="font-size:34px;margin-bottom:14px">Kies een level</h2>
+    <div id="grid"></div>
+    <button class="small" id="bBack">Terug</button>
+  </div>
+</section>
+
+<section class="screen" id="win" hidden>
+  <div class="card">
+    <h2 id="winTxt">Super!</h2>
+    <div class="stars"><svg viewBox="0 0 24 24"><path d="M12 2l3 6.5 7 .8-5.2 4.8 1.4 7L12 17.6 5.8 21.1l1.4-7L2 9.3l7-.8z" fill="#facc15" stroke="#ca8a04" stroke-width="1.2" stroke-linejoin="round"/></svg><svg viewBox="0 0 24 24"><path d="M12 2l3 6.5 7 .8-5.2 4.8 1.4 7L12 17.6 5.8 21.1l1.4-7L2 9.3l7-.8z" fill="#facc15" stroke="#ca8a04" stroke-width="1.2" stroke-linejoin="round"/></svg><svg viewBox="0 0 24 24"><path d="M12 2l3 6.5 7 .8-5.2 4.8 1.4 7L12 17.6 5.8 21.1l1.4-7L2 9.3l7-.8z" fill="#facc15" stroke="#ca8a04" stroke-width="1.2" stroke-linejoin="round"/></svg></div>
+    <button class="big" id="bNext"><svg viewBox="0 0 24 24"><path d="M7 4.5v15l13-7.5z" fill="#fff"/></svg><span id="nextTxt">Verder</span></button>
+  </div>
+</section>
+
+<script>
+{
+const $ = s => document.querySelector(s);
+const cv = $('#cv'), ctx = cv.getContext('2d');
+
+/* ---------- constants ---------- */
+const COLORS = [
+  {c:'#ef4444', d:'#b91c1c', sym:'circle'},
+  {c:'#3b82f6', d:'#1d4ed8', sym:'star'},
+  {c:'#facc15', d:'#ca8a04', sym:'triangle'},
+  {c:'#22c55e', d:'#15803d', sym:'square'},
+  {c:'#a855f7', d:'#7e22ce', sym:'heart'},
+  {c:'#fb923c', d:'#c2410c', sym:'diamond'},
+];
+const DIRS = [[1,0],[0,1],[-1,0],[0,-1]];
+const ANG = [0, Math.PI/2, Math.PI, -Math.PI/2];
+const BASESLOTS = 5, MAXSLOTS = 7, SP = 15, PR = 6.5;
+const LAYOUTS = {
+  port: {W:420, H:800, queue:{x:10,y:4,w:400,h:250}, slots:{x:10,y:264,w:400,h:110}, jam:{x:10,y:386,w:400,h:408}},
+  land: {W:900, H:540, queue:{x:10,y:4,w:430,h:396}, slots:{x:10,y:412,w:430,h:120}, jam:{x:460,y:4,w:430,h:528}},
+};
+
+/* ---------- helpers ---------- */
+const lerp = (a,b,t) => a+(b-a)*t;
+const easeOut = t => 1-(1-t)**3;
+const easeIn = t => t*t;
+const easeInOut = t => t<.5 ? 4*t*t*t : 1-(-2*t+2)**3/2;
+const bez = (a,b,c,t) => (1-t)*(1-t)*a + 2*(1-t)*t*b + t*t*c;
+const lerpAng = (a,b,t) => { let d=b-a; while(d>Math.PI) d-=2*Math.PI; while(d<-Math.PI) d+=2*Math.PI; return a+d*t; };
+function rng(seed){ let s=seed>>>0; return () => { s=(s+0x6D2B79F5)>>>0; let t=s; t=Math.imul(t^t>>>15,t|1); t^=t+Math.imul(t^t>>>7,t|61); return ((t^t>>>14)>>>0)/4294967296; }; }
+
+/* ---------- storage ---------- */
+const Store = {
+  k:'kleurenbus.v1',
+  load(){ try { return JSON.parse(localStorage.getItem(this.k)) || {}; } catch(e){ return {}; } },
+  save(o){ try { localStorage.setItem(this.k, JSON.stringify(o)); } catch(e){} }
+};
+let save = Object.assign({level:1, max:1, muted:false}, Store.load());
+save.level = Math.max(1, Math.min(60, save.level|0));
+
+/* ---------- sound ---------- */
+const Snd = {
+  ctx:null,
+  init(){ if(!this.ctx){ try { this.ctx = new (window.AudioContext||window.webkitAudioContext)(); } catch(e){} } if(this.ctx && this.ctx.state==='suspended') this.ctx.resume().catch(()=>{}); },
+  tone(f, dur, type='sine', vol=.12, slide=0, delay=0){
+    if(save.muted || !this.ctx) return;
+    const c=this.ctx, t=c.currentTime+delay, o=c.createOscillator(), g=c.createGain();
+    o.type=type; o.frequency.setValueAtTime(f,t); if(slide) o.frequency.exponentialRampToValueAtTime(slide,t+dur);
+    g.gain.setValueAtTime(.0001,t); g.gain.exponentialRampToValueAtTime(vol,t+.015); g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+    o.connect(g); g.connect(c.destination); o.start(t); o.stop(t+dur+.03);
+  },
+  go(){ this.tone(110,.35,'sawtooth',.05,240); },
+  honk(){ this.tone(392,.13,'square',.05); this.tone(330,.18,'square',.05,0,.14); },
+  board(n){ this.tone(480+n*70,.09,'triangle',.11); },
+  full(){ this.tone(660,.12,'sine',.12); this.tone(990,.2,'sine',.12,0,.1); },
+  pop(){ this.tone(300,.15,'sine',.15,900); },
+  win(){ [523,659,784,1047].forEach((f,i)=>this.tone(f,.25,'triangle',.13,0,i*.12)); }
+};
+
+/* ---------- level generation ---------- */
+// 60 levels, slowly harder: bigger lot, more buses, more colours, long buses, mixed-up queue
+const LEVELS = 60;
+function levelParams(L){
+  const cols = Math.min(7, 4+Math.floor((L-1)/10));
+  const rows = Math.min(8, 4+Math.floor((L-1)/8));
+  const N = Math.min(Math.floor(cols*rows/2.3), 3+Math.floor((L-1)*.4));
+  const colors = Math.min(6, 2+Math.floor((L-1)/8));
+  const longP = L>=12 ? Math.min(.35, (L-10)*.02) : 0;
+  const swapP = L>=8 ? Math.min(.45, .2+(L-8)*.01) : 0;
+  return {cols, rows, N, colors, longP, swapP};
+}
+function genLevel(L){
+  const p = levelParams(L);
+  let best = null;
+  for(let attempt=0; attempt<40; attempt++){
+    const rnd = rng(L*7919 + attempt*104729 + 13);
+    const occ = new Array(p.cols*p.rows).fill(-1), buses = [];
+    for(let tries=0; buses.length<p.N && tries<3000; tries++){
+      const len = rnd()<p.longP ? 3 : 2, dir = Math.floor(rnd()*4), [dx,dy] = DIRS[dir];
+      const hx = Math.floor(rnd()*p.cols), hy = Math.floor(rnd()*p.rows);
+      let ok = true; const cells = [];
+      for(let i=0;i<len;i++){ const x=hx-dx*i, y=hy-dy*i; if(x<0||y<0||x>=p.cols||y>=p.rows||occ[y*p.cols+x]>=0){ ok=false; break; } cells.push(y*p.cols+x); }
+      if(!ok) continue;
+      // the bus placed now must be able to drive out past everything placed before it
+      for(let x=hx+dx, y=hy+dy; x>=0&&y>=0&&x<p.cols&&y<p.rows; x+=dx, y+=dy) if(occ[y*p.cols+x]>=0){ ok=false; break; }
+      if(!ok) continue;
+      cells.forEach(c => occ[c]=buses.length);
+      buses.push({hx, hy, dir, len, cap: len===3 ? 6 : 4});
+    }
+    if(!best || buses.length>best.buses.length) best = {buses, rnd};
+    if(buses.length>=p.N) break;
+  }
+  const {buses, rnd} = best, n = buses.length;
+  const cols = []; for(let i=0;i<n;i++) cols.push(i<p.colors ? i : Math.floor(rnd()*p.colors));
+  for(let i=n-1;i>0;i--){ const j=Math.floor(rnd()*(i+1)); [cols[i],cols[j]]=[cols[j],cols[i]]; }
+  buses.forEach((b,i) => b.color = cols[i]);
+  // reverse placement order is always a valid way out; passengers queue in that order
+  const order = buses.map((_,i)=>n-1-i);
+  for(let i=0;i<order.length-1;i++) if(rnd()<p.swapP){ [order[i],order[i+1]]=[order[i+1],order[i]]; i++; }
+  const queue = order.flatMap(i => Array(buses[i].cap).fill(buses[i].color));
+  return {cols:p.cols, rows:p.rows, buses, queue};
+}
+
+/* ---------- layout ---------- */
+let LY = null, dpr = 1, VW = 0, VH = 0;
+function buildPath(r){
+  const gap=26, pad=14, xL=r.x+pad+gap/2, xR=r.x+r.w-pad-gap/2, cx=r.x+r.w/2;
+  const pts = [[cx, r.y+r.h-2]];
+  let y = r.y+r.h-26, right = true;
+  pts.push([cx,y]);
+  const lanes = Math.floor((r.h-44)/gap)+1;
+  for(let k=0;k<lanes;k++){
+    const xe = right ? xR : xL; pts.push([xe,y]);
+    if(k===lanes-1) break;
+    const cy = y-gap/2;
+    for(let s=1;s<=12;s++){ const t=s/12*Math.PI; pts.push([xe+Math.sin(t)*gap/2*(right?1:-1), cy+Math.cos(t)*gap/2]); }
+    y -= gap; right = !right;
+  }
+  const out = [];
+  for(let i=1;i<pts.length;i++){
+    const [ax,ay]=pts[i-1], [bx,by]=pts[i], L=Math.hypot(bx-ax,by-ay);
+    for(let d=0; d<L; d+=1) out.push([ax+(bx-ax)*d/L, ay+(by-ay)*d/L]);
+  }
+  out.push(pts[pts.length-1]);
+  return {raw:pts, s:out};
+}
+function resize(){
+  dpr = Math.min(window.devicePixelRatio||1, 2.5);
+  const r = cv.getBoundingClientRect(); VW = r.width; VH = r.height;
+  cv.width = Math.round(VW*dpr); cv.height = Math.round(VH*dpr);
+  const key = VW/VH > 1.15 ? 'land' : 'port';
+  if(!LY || LY.key!==key){ LY = Object.assign({key}, LAYOUTS[key]); LY.path = buildPath(LY.queue); }
+  LY.s = Math.min(VW/LY.W, VH/LY.H); LY.ox = (VW-LY.W*LY.s)/2; LY.oy = (VH-LY.H*LY.s)/2;
+}
+const pathPt = d => { const s=LY.path.s; return s[Math.max(0,Math.min(s.length-1,Math.round(d)))]; };
+const FRONT = 4;
+
+/* ---------- game state ---------- */
+let G = null, T = 0, paused = true;
+function startLevel(L){
+  const lv = genLevel(L);
+  G = {L, cols:lv.cols, rows:lv.rows,
+    buses: lv.buses.map((b,i)=>Object.assign(b,{id:i, state:'jam', filled:0, incoming:0, slot:-1, anim:null, shake:0, leaveT:0})),
+    queue: lv.queue.map((c,i)=>({c, pos:i+4})),
+    slotsN: BASESLOTS, slots: Array(BASESLOTS).fill(-1), fliers:[], parts:[], boardCd:0, idle:0, hint:-1, hintCd:0,
+    stuck:false, stuckT:0, won:false, winT:0, slotFlash:0, plusWob:0};
+  rebuildOcc();
+  save.level = L; Store.save(save);
+  $('#lvlN').textContent = L;
+  $('#win').hidden = true;
+  $('#bRestart').classList.remove('pulse');
+}
+function cellsOf(b){ const [dx,dy]=DIRS[b.dir], out=[]; for(let i=0;i<b.len;i++) out.push([b.hx-dx*i, b.hy-dy*i]); return out; }
+function rebuildOcc(){
+  G.occ = new Array(G.cols*G.rows).fill(-1);
+  G.buses.forEach(b => { if(b.state==='jam') cellsOf(b).forEach(([x,y]) => G.occ[y*G.cols+x]=b.id); });
+}
+function ahead(b){
+  const [dx,dy]=DIRS[b.dir]; let k=0;
+  for(let x=b.hx+dx, y=b.hy+dy; x>=0&&y>=0&&x<G.cols&&y<G.rows; x+=dx, y+=dy, k++){ const o=G.occ[y*G.cols+x]; if(o>=0) return {free:false, k, blocker:o}; }
+  return {free:true, k, blocker:-1};
+}
+
+/* ---------- geometry ---------- */
+function jamGeom(){ const r=LY.jam, cell=Math.min(r.w/G.cols, r.h/G.rows, 96); return {cell, ox:r.x+(r.w-G.cols*cell)/2, oy:r.y+(r.h-G.rows*cell)/2}; }
+function jamPose(b){
+  const g=jamGeom(), [dx,dy]=DIRS[b.dir];
+  return {x:g.ox+(b.hx-dx*(b.len-1)/2+.5)*g.cell, y:g.oy+(b.hy-dy*(b.len-1)/2+.5)*g.cell, a:ANG[b.dir], len:b.len*g.cell-g.cell*.16, wid:g.cell*.74};
+}
+function slotGeom(){
+  const r=LY.slots, count=G.slotsN+(G.slotsN<MAXSLOTS?1:0), tw=Math.min(78,(r.w-12)/Math.max(count,6)), th=r.h-14;
+  return {tw, th, x0:r.x+(r.w-count*tw)/2, y0:r.y+7, count};
+}
+function slotPose(i){ const s=slotGeom(), len=s.th*.86; return {x:s.x0+s.tw*(i+.5), y:s.y0+s.th/2, a:-Math.PI/2, len, wid:Math.min(s.tw*.72, len*.46)}; }
+function seatLocal(p, cap, k){
+  const rows=cap/2, row=Math.floor(k/2), xf=p.len/2-p.wid*.62, xb=-p.len/2+p.wid*.42;
+  return [rows>1 ? xf-row*(xf-xb)/(rows-1) : 0, (k%2 ? 1 : -1)*p.wid*.21];
+}
+function toWorld(p, lx, ly){ const c=Math.cos(p.a), s=Math.sin(p.a); return [p.x+lx*c-ly*s, p.y+lx*s+ly*c]; }
+function poseOf(b){
+  if(b.anim){ const s=b.anim.segs[b.anim.i]; return s.f(Math.min(1, b.anim.t/s.dur)); }
+  if(b.state==='jam') return jamPose(b);
+  if(b.slot>=0) return slotPose(b.slot);
+  return null;
+}
+
+/* ---------- actions ---------- */
+function animate(b, segs, done){ b.anim = {segs, i:0, t:0, done}; }
+function tapBus(b){
+  if(b.anim || b.state!=='jam') return;
+  const a = ahead(b);
+  if(!a.free){ bump(b, a); return; }
+  const slot = G.slots.indexOf(-1);
+  if(slot<0){ b.shake=.5; G.slotFlash=1; Snd.honk(); buzz(); return; }
+  launch(b, slot);
+}
+function launch(b, slot){
+  G.slots[slot]=b.id; b.slot=slot; b.state='moving'; rebuildOcc(); Snd.go();
+  const p0=jamPose(b), [dx,dy]=DIRS[b.dir], r=LY.jam;
+  let d = dx>0 ? r.x+r.w-(p0.x-p0.len/2) : dx<0 ? p0.x+p0.len/2-r.x : dy>0 ? r.y+r.h-(p0.y-p0.len/2) : p0.y+p0.len/2-r.y;
+  d += 6;
+  const p1 = Object.assign({}, p0, {x:p0.x+dx*d, y:p0.y+dy*d}), ctl = {x:p1.x+dx*110, y:p1.y+dy*110};
+  animate(b, [
+    {dur:Math.max(.16, d/1100), f:t => { const e=t*(.4+.6*t); return Object.assign({}, p0, {x:p0.x+dx*d*e, y:p0.y+dy*d*e}); }},
+    {dur:.55, f:t => { const p2=slotPose(slot), e=easeOut(t); return {x:bez(p1.x,ctl.x,p2.x,e), y:bez(p1.y,ctl.y,p2.y,e), a:lerpAng(p1.a,p2.a,Math.min(1,e*1.3)), len:lerp(p1.len,p2.len,e), wid:lerp(p1.wid,p2.wid,e)}; }}
+  ], () => { b.state='parked'; const p=slotPose(slot); sparkle(p.x, p.y, COLORS[b.color].c, 8); });
+}
+function bump(b, a){
+  const g=jamGeom(), dist=a.k*g.cell+g.cell*.13, p0=jamPose(b), [dx,dy]=DIRS[b.dir]; let hit=false;
+  animate(b, [
+    {dur:.14+a.k*.07, f:t => { const e=easeIn(t); return Object.assign({}, p0, {x:p0.x+dx*dist*e, y:p0.y+dy*dist*e}); }},
+    {dur:.3, f:t => {
+      if(!hit){ hit=true; Snd.honk(); buzz(); if(a.blocker>=0) G.buses[a.blocker].shake=.5; }
+      const e=1-easeInOut(t); return Object.assign({}, p0, {x:p0.x+dx*dist*e, y:p0.y+dy*dist*e}); }}
+  ], () => {});
+}
+function leave(b){
+  b.state='leaving'; Snd.full();
+  const p0=slotPose(b.slot); sparkle(p0.x, p0.y, '#fff', 14);
+  animate(b, [{dur:.6, f:t => { const e=easeIn(t); return Object.assign({}, p0, {y:p0.y-170*e, alpha:1-e}); }}],
+    () => { G.slots[b.slot]=-1; b.slot=-1; b.state='gone'; });
+}
+function addSlot(){
+  G.slotsN++; G.slots.push(-1); G.stuck=false; G.stuckT=0; Snd.pop();
+  const p=slotPose(G.slotsN-1); sparkle(p.x, p.y, '#fde047', 18);
+}
+function buzz(){ try { navigator.vibrate && navigator.vibrate(40); } catch(e){} }
+function sparkle(x, y, c, n){
+  for(let i=0;i<n;i++){ const a=Math.random()*Math.PI*2, v=60+Math.random()*120;
+    G.parts.push({x, y, vx:Math.cos(a)*v, vy:Math.sin(a)*v, g:0, life:.6+Math.random()*.3, t:0, c, s:3+Math.random()*3, star:true}); }
+}
+function confetti(){
+  for(let i=0;i<140;i++) G.parts.push({x:Math.random()*LY.W, y:-20-Math.random()*200, vx:(Math.random()-.5)*80, vy:80+Math.random()*160, g:220,
+    life:3, t:0, c:COLORS[i%6].c, s:5+Math.random()*5, rot:Math.random()*6, vr:(Math.random()-.5)*10});
+}
+// which bus to suggest: the free one whose colour is needed soonest
+function pickHint(){
+  if(!G.slots.includes(-1)) return -1;
+  const rem = {};
+  G.buses.forEach(b => { if(b.slot>=0 && b.state!=='leaving') rem[b.color]=(rem[b.color]||0)+b.cap-b.filled-b.incoming; });
+  const need = [];
+  G.queue.forEach(p => { if(rem[p.c]>0) rem[p.c]--; else need.push(p.c); });
+  const jam = G.buses.filter(b => b.state==='jam' && !b.anim);
+  if(!need.length || !jam.length) return -1;
+  // for the next needed colour: the free bus at the end of the shortest blocking chain
+  const firstFree = b => { let n=0; for(let a=ahead(b); !a.free && n<40; a=ahead(b), n++) b=G.buses[a.blocker]; return {b, n}; };
+  for(const c of need){
+    let best=null;
+    jam.filter(b => b.color===c).forEach(b => { const r=firstFree(b); if(!best || r.n<best.n) best=r; });
+    if(best) return best.b.id;
+  }
+  return -1;
+}
+
+/* ---------- input ---------- */
+cv.addEventListener('pointerdown', e => {
+  e.preventDefault(); Snd.init();
+  if(!G || G.won || paused) return;
+  const r = cv.getBoundingClientRect();
+  onTap((e.clientX-r.left-LY.ox)/LY.s, (e.clientY-r.top-LY.oy)/LY.s);
+});
+function onTap(x, y){
+  G.idle=0; G.hint=-1;
+  const s = slotGeom();
+  if(G.slotsN<MAXSLOTS){ const px=s.x0+s.tw*G.slotsN;
+    if(x>=px && x<=px+s.tw && y>=s.y0 && y<=s.y0+s.th){ if(G.stuck) addSlot(); else G.plusWob=.5; return; } }
+  const g = jamGeom(), cx = Math.floor((x-g.ox)/g.cell), cy = Math.floor((y-g.oy)/g.cell);
+  if(cx<0 || cy<0 || cx>=G.cols || cy>=G.rows) return;
+  let id = G.occ[cy*G.cols+cx];
+  if(id<0){ // forgiving taps: nearest bus within half a cell
+    let best=1e9;
+    G.buses.forEach(b => { if(b.state!=='jam') return; cellsOf(b).forEach(([bx,by]) => {
+      const d=Math.hypot(g.ox+(bx+.5)*g.cell-x, g.oy+(by+.5)*g.cell-y); if(d<best && d<g.cell*.95){ best=d; id=b.id; } }); });
+  }
+  if(id>=0) tapBus(G.buses[id]);
+}
+
+/* ---------- update ---------- */
+function update(dt){
+  T += dt;
+  if(!G) return;
+  G.buses.forEach(b => {
+    if(b.shake>0) b.shake = Math.max(0, b.shake-dt);
+    if(b.anim){ const A=b.anim; A.t+=dt; while(b.anim===A && A.t>=A.segs[A.i].dur){ A.t-=A.segs[A.i].dur; A.i++; if(A.i>=A.segs.length){ b.anim=null; A.done(); } } }
+    if(b.leaveT>0){ b.leaveT-=dt; if(b.leaveT<=0){ b.leaveT=0; leave(b); } }
+  });
+  G.queue.forEach((p,i) => { if(p.pos>i) p.pos = Math.max(i, p.pos-dt*9); });
+  // boarding
+  G.boardCd -= dt;
+  if(G.queue.length && G.boardCd<=0 && G.queue[0].pos<.6){
+    const c = G.queue[0].c;
+    const id = G.slots.find(id => { if(id<0) return false; const b=G.buses[id]; return b.state==='parked' && b.color===c && b.filled+b.incoming<b.cap && !b.leaveT; });
+    if(id!==undefined){
+      const p=G.queue.shift(), b=G.buses[id], [fx,fy]=pathPt(FRONT+p.pos*SP);
+      G.fliers.push({c, fx, fy, b:id, seat:b.filled+b.incoming, t:0}); b.incoming++; G.boardCd=.1;
+    }
+  }
+  G.fliers = G.fliers.filter(f => {
+    f.t += dt/.32;
+    if(f.t<1) return true;
+    const b=G.buses[f.b]; b.filled++; b.incoming--; Snd.board(b.filled);
+    if(b.filled===b.cap) b.leaveT=.3;
+    return false;
+  });
+  // stuck?
+  const busy = G.fliers.length || G.buses.some(b => b.state==='moving' || b.state==='leaving' || b.leaveT>0);
+  const front = G.queue[0];
+  const canBoard = front && G.slots.some(id => id>=0 && G.buses[id].color===front.c && G.buses[id].filled+G.buses[id].incoming<G.buses[id].cap);
+  if(front && !busy && !G.slots.includes(-1) && !canBoard) G.stuckT+=dt; else G.stuckT=0;
+  G.stuck = G.stuckT>.6;
+  $('#bRestart').classList.toggle('pulse', G.stuck && G.slotsN>=MAXSLOTS);
+  // win
+  if(!G.won && G.buses.every(b => b.state==='gone')){
+    G.won=true; G.winT=0; Snd.win(); confetti();
+    save.max = Math.max(save.max, G.L+1); save.level = Math.min(LEVELS, G.L+1); Store.save(save);
+  }
+  if(G.won){ G.winT+=dt; if(G.winT>1 && $('#win').hidden){
+    const last = G.L>=LEVELS;
+    $('#winTxt').textContent = last ? 'Alles gehaald!' : ['Super!','Goed zo!','Knap!','Top!','Hoera!'][G.L%5];
+    $('#nextTxt').textContent = last ? 'Levels' : 'Verder';
+    $('#win').hidden=false; } }
+  // hints after a quiet moment
+  if(!G.won && !paused){ G.idle+=dt; G.hintCd-=dt;
+    if(G.idle>7 && G.hintCd<=0){ G.hint=pickHint(); G.hintCd=1; } }
+  G.slotFlash = Math.max(0, G.slotFlash-dt); G.plusWob = Math.max(0, G.plusWob-dt);
+  G.parts = G.parts.filter(p => { p.t+=dt; p.vy+=p.g*dt; p.x+=p.vx*dt; p.y+=p.vy*dt; if(p.rot!==undefined) p.rot+=p.vr*dt; return p.t<p.life; });
+}
+
+/* ---------- drawing ---------- */
+function rr(x, y, w, h, r){ r=Math.min(r, w/2, h/2); ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
+function symbol(name, s){
+  ctx.beginPath();
+  if(name==='circle') ctx.arc(0,0,s,0,Math.PI*2);
+  else if(name==='square') rr(-s*.85,-s*.85,s*1.7,s*1.7,s*.3);
+  else if(name==='triangle'){ ctx.moveTo(0,-s*1.05); ctx.lineTo(s,s*.75); ctx.lineTo(-s,s*.75); ctx.closePath(); }
+  else if(name==='diamond'){ ctx.moveTo(0,-s*1.1); ctx.lineTo(s*.85,0); ctx.lineTo(0,s*1.1); ctx.lineTo(-s*.85,0); ctx.closePath(); }
+  else if(name==='star'){ for(let i=0;i<10;i++){ const a=-Math.PI/2+i*Math.PI/5, r=i%2?s*.48:s*1.1; ctx.lineTo(Math.cos(a)*r, Math.sin(a)*r); } ctx.closePath(); }
+  else if(name==='heart'){ ctx.moveTo(0,s*.95); ctx.bezierCurveTo(-s*1.4,-s*.05,-s*.6,-s*1.15,0,-s*.4); ctx.bezierCurveTo(s*.6,-s*1.15,s*1.4,-s*.05,0,s*.95); }
+  ctx.fillStyle='#fff'; ctx.fill(); ctx.lineWidth=Math.max(1,s*.18); ctx.strokeStyle='rgba(0,0,0,.25)'; ctx.stroke();
+}
+function person(x, y, c, r, look){
+  const C=COLORS[c];
+  ctx.fillStyle=C.c; ctx.strokeStyle=C.d; ctx.lineWidth=1.6;
+  ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2); ctx.fill(); ctx.stroke();
+  ctx.fillStyle='rgba(255,255,255,.35)'; ctx.beginPath(); ctx.arc(x-r*.35,y-r*.4,r*.3,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle='#fff'; ctx.beginPath(); ctx.arc(x-r*.36,y-r*.05,r*.3,0,Math.PI*2); ctx.arc(x+r*.36,y-r*.05,r*.3,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle='#111'; ctx.beginPath(); ctx.arc(x-r*.36+look,y,r*.15,0,Math.PI*2); ctx.arc(x+r*.36+look,y,r*.15,0,Math.PI*2); ctx.fill();
+}
+function drawBus(p, b, parked){
+  const C=COLORS[b.color], L=p.len, W=p.wid;
+  ctx.save(); ctx.globalAlpha = p.alpha===undefined ? 1 : Math.max(0,p.alpha);
+  ctx.translate(p.x + (b.shake>0 ? Math.sin(T*70)*5*b.shake : 0), p.y); ctx.rotate(p.a);
+  ctx.fillStyle='rgba(0,0,0,.25)'; rr(-L/2+3,-W/2+5,L,W,W*.3); ctx.fill();
+  ctx.fillStyle=C.d; rr(-L/2,-W/2,L,W,W*.3); ctx.fill();
+  ctx.fillStyle=C.c; rr(-L/2+W*.07,-W/2+W*.07,L-W*.14,W-W*.14,W*.24); ctx.fill();
+  ctx.fillStyle='rgba(255,255,255,.2)'; rr(-L/2+W*.18,-W*.28,L-W*.7,W*.22,W*.1); ctx.fill();
+  ctx.fillStyle='#d8f1ff'; rr(L/2-W*.3,-W*.37,W*.17,W*.74,W*.07); ctx.fill();
+  ctx.fillStyle='rgba(0,0,0,.25)'; rr(-L/2+W*.1,-W*.26,W*.07,W*.52,W*.03); ctx.fill();
+  ctx.fillStyle='#fff7b0'; ctx.beginPath(); ctx.arc(L/2-W*.05,-W*.33,W*.06,0,7); ctx.arc(L/2-W*.05,W*.33,W*.06,0,7); ctx.fill();
+  if(parked){
+    for(let k=0;k<b.cap;k++){ const [sx,sy]=seatLocal(p,b.cap,k);
+      if(k<b.filled){ ctx.save(); ctx.translate(sx,sy); ctx.rotate(-p.a); person(0,0,b.color,W*.17,0); ctx.restore(); }
+      else { ctx.fillStyle='rgba(0,0,0,.2)'; ctx.beginPath(); ctx.arc(sx,sy,W*.15,0,7); ctx.fill(); } }
+  } else {
+    const s=W*.15;
+    ctx.beginPath(); ctx.moveTo(-L*.12,-s*.55); ctx.lineTo(L*.1,-s*.55); ctx.lineTo(L*.1,-s*1.5); ctx.lineTo(L*.1+s*2.1,0); ctx.lineTo(L*.1,s*1.5); ctx.lineTo(L*.1,s*.55); ctx.lineTo(-L*.12,s*.55); ctx.closePath();
+    ctx.fillStyle='#fff'; ctx.fill(); ctx.lineWidth=2; ctx.strokeStyle='rgba(0,0,0,.25)'; ctx.stroke();
+    ctx.save(); ctx.translate(-L/2+W*.5,0); ctx.rotate(-p.a); symbol(C.sym, W*.15); ctx.restore();
+  }
+  ctx.restore();
+}
+function draw(){
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.fillStyle='#5bb84f'; ctx.fillRect(0,0,VW,VH);
+  ctx.fillStyle='#4aa63f';
+  for(let i=0;i<40;i++){ const x=(i*97)%VW, y=(i*61)%VH; ctx.beginPath(); ctx.arc(x,y,3+(i%4),0,7); ctx.fill(); }
+  if(!G) return;
+  ctx.setTransform(dpr*LY.s,0,0,dpr*LY.s,dpr*LY.ox,dpr*LY.oy);
+  const q=LY.queue, sl=LY.slots, jm=LY.jam;
+  // queue plaza
+  ctx.fillStyle='#f6eedb'; rr(q.x,q.y,q.w,q.h,22); ctx.fill();
+  ctx.lineJoin='round'; ctx.lineCap='round';
+  ctx.beginPath(); LY.path.raw.forEach(([x,y],i) => i ? ctx.lineTo(x,y) : ctx.moveTo(x,y));
+  ctx.strokeStyle='#d9c59b'; ctx.lineWidth=22; ctx.stroke();
+  ctx.strokeStyle='#ece0c2'; ctx.lineWidth=17; ctx.stroke();
+  // bus stop sign
+  const [fx,fy]=pathPt(0);
+  ctx.fillStyle='#6b7280'; ctx.fillRect(fx+24,fy-30,4,30);
+  ctx.fillStyle='#2563eb'; rr(fx+15,fy-46,22,20,5); ctx.fill();
+  ctx.fillStyle='#fde047'; rr(fx+19,fy-42,14,9,3); ctx.fill();
+  // queue passengers, back to front
+  for(let i=G.queue.length-1;i>=0;i--){ const p=G.queue[i], d=FRONT+p.pos*SP;
+    if(d>LY.path.s.length-1) continue;
+    const [x,y]=pathPt(d), moving=p.pos-i>.02, [x2]=pathPt(d-3);
+    person(x, y-(moving?Math.abs(Math.sin(T*14+i))*2.5:0), p.c, PR, Math.max(-1.2,Math.min(1.2,(x2-x)*1.2))); }
+  // bays
+  ctx.fillStyle='#4b5563'; rr(sl.x,sl.y,sl.w,sl.h,22); ctx.fill();
+  const s=slotGeom();
+  for(let i=0;i<s.count;i++){
+    const x=s.x0+s.tw*i+4, w=s.tw-8, plus=i>=G.slotsN;
+    if(plus){
+      const on=G.stuck, sc=on ? 1+Math.sin(T*8)*.06 : 1+Math.sin(G.plusWob*30)*G.plusWob*.1;
+      ctx.save(); ctx.translate(x+w/2, s.y0+s.th/2); ctx.scale(sc,sc);
+      ctx.fillStyle = on ? '#22c55e' : 'rgba(255,255,255,.08)'; rr(-w/2,-s.th/2,w,s.th,12); ctx.fill();
+      ctx.setLineDash(on?[]:[6,5]); ctx.strokeStyle = on ? '#fff' : 'rgba(255,255,255,.35)'; ctx.lineWidth=3; rr(-w/2,-s.th/2,w,s.th,12); ctx.stroke(); ctx.setLineDash([]);
+      ctx.strokeStyle = on ? '#fff' : 'rgba(255,255,255,.45)'; ctx.lineWidth=on?7:5;
+      const k=Math.min(w,s.th)*.22; ctx.beginPath(); ctx.moveTo(-k,0); ctx.lineTo(k,0); ctx.moveTo(0,-k); ctx.lineTo(0,k); ctx.stroke();
+      ctx.restore();
+    } else {
+      const flash = G.slotFlash>0 && Math.sin(G.slotFlash*20)>0;
+      ctx.fillStyle = flash ? 'rgba(251,146,60,.45)' : 'rgba(255,255,255,.06)'; rr(x,s.y0,w,s.th,12); ctx.fill();
+      ctx.setLineDash([7,6]); ctx.strokeStyle='rgba(255,255,255,.6)'; ctx.lineWidth=2.5; rr(x,s.y0,w,s.th,12); ctx.stroke(); ctx.setLineDash([]);
+    }
+  }
+  // parking lot
+  const g=jamGeom();
+  ctx.fillStyle='#5d6675'; rr(jm.x,jm.y,jm.w,jm.h,22); ctx.fill();
+  ctx.strokeStyle='rgba(255,255,255,.13)'; ctx.lineWidth=2;
+  for(let x=0;x<=G.cols;x++){ ctx.beginPath(); ctx.moveTo(g.ox+x*g.cell,g.oy); ctx.lineTo(g.ox+x*g.cell,g.oy+G.rows*g.cell); ctx.stroke(); }
+  for(let y=0;y<=G.rows;y++){ ctx.beginPath(); ctx.moveTo(g.ox,g.oy+y*g.cell); ctx.lineTo(g.ox+G.cols*g.cell,g.oy+y*g.cell); ctx.stroke(); }
+  G.buses.forEach(b => { if(b.state==='jam') drawBus(poseOf(b), b, false); });
+  // hint
+  if(G.hint>=0 && G.buses[G.hint].state==='jam'){
+    const b=G.buses[G.hint], p=jamPose(b), k=(T*1.4)%1;
+    ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.a);
+    ctx.strokeStyle=`rgba(255,255,255,${1-k})`; ctx.lineWidth=5; const e=6+k*16; rr(-p.len/2-e,-p.wid/2-e,p.len+2*e,p.wid+2*e,p.wid*.4); ctx.stroke();
+    ctx.restore();
+    const tap=Math.abs(Math.sin(T*5));
+    ctx.fillStyle='rgba(255,255,255,.95)'; ctx.strokeStyle='#1f2a37'; ctx.lineWidth=3;
+    ctx.beginPath(); ctx.arc(p.x+10, p.y+14+tap*8, 13, 0, 7); ctx.fill(); ctx.stroke();
+  }
+  G.buses.forEach(b => { if(b.state==='parked') drawBus(poseOf(b), b, true); });
+  G.fliers.forEach(f => { const b=G.buses[f.b], p=slotPose(b.slot), [sx,sy]=seatLocal(p,b.cap,f.seat), [tx,ty]=toWorld(p,sx,sy), t=easeInOut(Math.min(1,f.t));
+    person(lerp(f.fx,tx,t), lerp(f.fy,ty,t)-Math.sin(t*Math.PI)*28, f.c, lerp(PR,p.wid*.17,t), 0); });
+  G.buses.forEach(b => { if(b.state==='moving' || b.state==='leaving') drawBus(poseOf(b), b, b.state==='leaving'); });
+  G.parts.forEach(p => {
+    ctx.globalAlpha = Math.max(0, 1-p.t/p.life); ctx.fillStyle=p.c;
+    if(p.star){ ctx.save(); ctx.translate(p.x,p.y); symbol('star',p.s); ctx.restore(); }
+    else { ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.rot); ctx.fillRect(-p.s/2,-p.s/4,p.s,p.s/2); ctx.restore(); }
+  });
+  ctx.globalAlpha=1;
+}
+
+/* ---------- loop ---------- */
+let last = performance.now();
+const K = window.__kbSpeed = {v:1};
+function frame(now){
+  const dt = Math.min(.05, (now-last)/1000)*K.v; last = now;
+  if(K.v>1){ const n=Math.ceil(K.v); for(let i=0;i<n;i++) update(dt/n); } else update(dt);
+  draw(); requestAnimationFrame(frame);
+}
+
+/* ---------- menus ---------- */
+const show = (id, on) => { $(id).hidden = !on; paused = !$('#home').hidden || !$('#levels').hidden; };
+$('#title').innerHTML = 'Kleurenbus'.split('').map((ch,i) => `<span style="color:${COLORS[i%6].c}">${ch}</span>`).join('');
+function refreshHome(){ $('#playTxt').textContent = 'Level ' + save.level; }
+function buildGrid(){
+  const n = LEVELS;
+  $('#grid').innerHTML = Array.from({length:n}, (_,i) => { const L=i+1; return `<button data-l="${L}" class="${L<save.max?'done':''}" ${L>save.max?'disabled':''}>${L}</button>`; }).join('');
+}
+$('#bPlay').onclick = () => { Snd.init(); if(!G || G.L!==save.level || G.won) startLevel(save.level); show('#home', false); };
+$('#bLevels').onclick = () => { buildGrid(); show('#home', false); show('#levels', true); };
+$('#bBack').onclick = () => { show('#levels', false); refreshHome(); show('#home', true); };
+$('#grid').onclick = e => { const L=+e.target.dataset.l; if(!L || e.target.disabled) return; Snd.init(); startLevel(L); show('#levels', false); };
+$('#bHome').onclick = () => { refreshHome(); show('#home', true); };
+$('#bRestart').onclick = () => { Snd.init(); startLevel(G ? G.L : save.level); };
+$('#bHint').onclick = () => { Snd.init(); if(G && !G.won){ G.idle=99; G.hintCd=0; } };
+$('#bNext').onclick = () => { Snd.init(); $('#win').hidden=true;
+  if(G && G.L>=LEVELS){ buildGrid(); show('#levels', true); } else startLevel(save.level); };
+function soundIcon(){ $('#wave').style.display = save.muted ? 'none' : ''; $('#mute').style.display = save.muted ? '' : 'none'; }
+$('#bSound').onclick = () => { save.muted = !save.muted; Store.save(save); soundIcon(); Snd.init(); Snd.pop(); };
+soundIcon();
+
+window.addEventListener('resize', resize);
+document.addEventListener('contextmenu', e => e.preventDefault());
+resize(); startLevel(save.level); refreshHome(); show('#home', true);
+requestAnimationFrame(frame);
+try { window.claude?.hot?.snapshot?.(() => ({level:save.level, max:save.max})); } catch(e){}
+if('serviceWorker' in navigator && location.protocol.startsWith('http')){
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(()=>{}));
+}
+// test hooks
+window.__kb = {get G(){ return G; }, startLevel, tapBus, pickHint, genLevel, addSlot, show};
+}
+</script>
+</body>
+</html>

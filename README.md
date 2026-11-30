@@ -1,0 +1,20 @@
+# Kleurenbus
+
+Een kleurenpuzzel met bussen voor jonge kinderen (vanaf ongeveer 6 jaar), als PWA.
+
+Tik op een bus om hem uit de parkeerplaats te laten rijden. De mensjes in de rij stappen in
+de bus met hun eigen kleur. Als de bus vol is, rijdt hij weg.
+
+- 60 levels die rustig moeilijker worden
+- Je kunt niet verliezen: zit je vast, dan krijg je een extra vak (tot 7)
+- Hint na een paar seconden niets doen, of via het lampje
+- Kleur én vormpje op elke bus, geluidjes, werkt offline
+- Geen reclame, geen aankopen, geen account
+
+Spelen: https://hopeisdope.github.io/Kleurenbus/
+
+## Bestanden
+
+- `index.html`: het hele spel (canvas + JavaScript, geen build-stap)
+- `sw.js`: service worker voor offline spelen; verhoog `VERSION` als je bestanden wijzigt
+- `manifest.webmanifest` en de `icon-*.png`: installeren op het beginscherm
