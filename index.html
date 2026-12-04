@@ -103,9 +103,12 @@ h2{margin:0;font-size:44px;font-weight:800;line-height:1}
   </div>
 </section>
 
+<script src="stats.js"></script>
 <script>
 {
 const $ = s => document.querySelector(s);
+// Speelstatistiek voor de ouder (tijd per blok van 10 levels, gehaald, extra vak); doet niets buiten de live site.
+const stats = window.PlayStats ? window.PlayStats.start('kleurenbus', 'kleurenbus.playstats') : {setPart(){}, count(){}, flush(){}};
 const cv = $('#cv'), ctx = cv.getContext('2d');
 
 /* ---------- constants ---------- */
@@ -250,6 +253,8 @@ function startLevel(L){
     slotsN: BASESLOTS, slots: Array(BASESLOTS).fill(-1), fliers:[], parts:[], boardCd:0, idle:0, hint:-1, hintCd:0,
     stuck:false, stuckT:0, won:false, winT:0, slotFlash:0, plusWob:0, total:lv.queue.length};
   rebuildOcc();
+  const band = Math.floor((L-1)/10)*10;
+  stats.setPart('levels_' + String(band+1).padStart(2,'0') + '_' + String(band+10).padStart(2,'0')); stats.count('gestart');
   save.level = L; Store.save(save);
   $('#lvlN').textContent = L;
   $('#win').hidden = true;
@@ -326,7 +331,7 @@ function leave(b){
     () => { G.slots[b.slot]=-1; b.slot=-1; b.state='gone'; });
 }
 function addSlot(){
-  G.slotsN++; G.slots.push(-1); G.stuck=false; G.stuckT=0; Snd.pop();
+  G.slotsN++; G.slots.push(-1); G.stuck=false; G.stuckT=0; Snd.pop(); stats.count('extra_vak');
   const p=slotPose(G.slotsN-1); sparkle(p.x, p.y, '#fde047', 18);
 }
 function buzz(){ try { navigator.vibrate && navigator.vibrate(40); } catch(e){} }
@@ -416,7 +421,7 @@ function update(dt){
   $('#bRestart').classList.toggle('pulse', G.stuck && G.slotsN>=MAXSLOTS);
   // win
   if(!G.won && G.buses.every(b => b.state==='gone')){
-    G.won=true; G.winT=0; Snd.win(); confetti();
+    G.won=true; G.winT=0; Snd.win(); confetti(); stats.count('gehaald');
     save.max = Math.max(save.max, G.L+1); save.level = Math.min(LEVELS, G.L+1); Store.save(save);
   }
   if(G.won){ G.winT+=dt; if(G.winT>1 && $('#win').hidden){

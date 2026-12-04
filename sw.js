@@ -1,7 +1,7 @@
 // Service worker voor Kleurenbus (scope: de map van het spel).
 // Ruimt alleen eigen caches op: de portal en de andere spellen delen hetzelfde domein.
-const VERSION = 'kleurenbus-v4';
-const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png'];
+const VERSION = 'kleurenbus-v5';
+const FILES = ['./', './index.html', './stats.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));

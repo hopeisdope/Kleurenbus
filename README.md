@@ -17,4 +17,9 @@ Spelen: https://hopeisdope.github.io/Kleurenbus/
 
 - `index.html`: het hele spel (canvas + JavaScript, geen build-stap)
 - `sw.js`: service worker voor offline spelen; verhoog `VERSION` als je bestanden wijzigt
+- `stats.js`: speelstatistiek voor de ouder. Alleen op de live site gaan anonieme speeltijd per
+  blok van 10 levels en de tellers (gestart, gehaald, extra vak) naar de eigen Home Assistant van
+  de ouder (Nabu Casa-webhook); geen naam of ID, nooit onder automatisering. Gegenereerd uit
+  `src/play-stats.ts` van DozenDoolhof; zelfde module als in LuMi2d en RekenWereld. De
+  webhook-URL is noodgedwongen openbaar (HA controleert en begrenst; bij misbruik roteren).
 - `manifest.webmanifest` en de `icon-*.png`: installeren op het beginscherm
